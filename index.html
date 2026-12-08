@@ -2,113 +2,105 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Rensi - Biodata</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rensi - Biodata</title>
 
-    <style>
-        * {
-            box-sizing: border-box;
-        }
+<style>
+    * {
+        box-sizing: border-box;
+    }
 
-        body {
-            margin: 0;
-            padding: 12px;
-            background: #eeeeee;
-            font-family: Arial, sans-serif;
-        }
+    body {
+        margin: 0;
+        padding: 10px;
+        background: #eee;
+    }
 
-        #pdf-container {
-            width: 100%;
-            max-width: 900px;
-            margin: auto;
-        }
+    #pdf-container {
+        width: 100%;
+        max-width: 900px;
+        margin: auto;
+    }
 
-        canvas {
-            display: block;
-            width: 100%;
-            height: auto;
-            margin: 0 auto 12px;
-            background: white;
-            box-shadow: 0 2px 8px #999;
-        }
+    canvas {
+        display: block;
+        width: 100%;
+        height: auto;
+        margin-bottom: 10px;
+        background: white;
+    }
 
-        #status {
-            text-align: center;
-            padding: 30px;
-            color: #444;
-        }
-    </style>
+    #status {
+        text-align: center;
+        padding: 30px;
+        font-family: Arial, sans-serif;
+    }
+</style>
 </head>
 
 <body>
 
-<div id="status">Loading biodata...</div>
+<div id="status">Loading your biodata...</div>
 <div id="pdf-container"></div>
 
 <script type="module">
-    import * as pdfjsLib from
-        'https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/build/pdf.mjs';
+import * as pdfjsLib from
+'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.mjs';
 
-    pdfjsLib.GlobalWorkerOptions.workerSrc =
-        'https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/build/pdf.worker.mjs';
+pdfjsLib.GlobalWorkerOptions.workerSrc =
+'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.mjs';
 
-    const pdfUrl = "./Rensi%27%20Bio-Data.pdf?v=3";
+async function loadBiodata() {
+    const status = document.getElementById("status");
+    const container = document.getElementById("pdf-container");
 
-    async function displayPDF() {
-        try {
-            const pdf = await pdfjsLib.getDocument(pdfUrl).promise;
+    try {
+        const pdfUrl = new URL(
+            "./Rensi%27%20Bio-Data.pdf?v=4",
+            window.location.href
+        ).href;
 
-            document.getElementById("status").style.display = "none";
+        const pdf = await pdfjsLib.getDocument({
+            url: pdfUrl
+        }).promise;
 
-            const container = document.getElementById("pdf-container");
+        status.style.display = "none";
 
-            for (let pageNumber = 1;
-                 pageNumber <= pdf.numPages;
-                 pageNumber++) {
+        for (let i = 1; i <= pdf.numPages; i++) {
+            const page = await pdf.getPage(i);
 
-                const page = await pdf.getPage(pageNumber);
+            const original = page.getViewport({ scale: 1 });
+            const scale = container.clientWidth / original.width;
+            const viewport = page.getViewport({ scale });
 
-                const baseViewport = page.getViewport({ scale: 1 });
+            const canvas = document.createElement("canvas");
+            const context = canvas.getContext("2d");
+            const ratio = Math.min(window.devicePixelRatio || 1, 2);
 
-                const scale = container.clientWidth /
-                              baseViewport.width;
+            canvas.width = viewport.width * ratio;
+            canvas.height = viewport.height * ratio;
 
-                const viewport = page.getViewport({ scale });
+            canvas.style.width = "100%";
+            canvas.style.height = "auto";
 
-                const canvas = document.createElement("canvas");
-                const context = canvas.getContext("2d");
+            container.appendChild(canvas);
 
-                const pixelRatio = Math.min(
-                    window.devicePixelRatio || 1, 2
-                );
-
-                canvas.width = viewport.width * pixelRatio;
-                canvas.height = viewport.height * pixelRatio;
-
-                canvas.style.width = "100%";
-                canvas.style.height = "auto";
-
-                container.appendChild(canvas);
-
-                await page.render({
-                    canvasContext: context,
-                    viewport: viewport,
-                    transform: [
-                        pixelRatio, 0, 0,
-                        pixelRatio, 0, 0
-                    ]
-                }).promise;
-            }
-
-        } catch (error) {
-            document.getElementById("status").innerText =
-                "Unable to load biodata. Please refresh the page.";
-            console.error(error);
+            await page.render({
+                canvasContext: context,
+                viewport: viewport,
+                transform: [ratio, 0, 0, ratio, 0, 0]
+            }).promise;
         }
-    }
 
-    displayPDF();
+    } catch (error) {
+        console.error("PDF loading error:", error);
+        status.innerText =
+            "Unable to load biodata: " + error.message;
+    }
+}
+
+loadBiodata();
 </script>
 
 </body>
